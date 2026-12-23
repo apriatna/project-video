@@ -1,0 +1,13 @@
+name: Render Video
+on: [push, workflow_dispatch]
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: python3 render.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: video
+          path: output.mp4
