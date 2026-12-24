@@ -1,0 +1,48 @@
+name: Render Stickman Jamur
+
+on:
+  push:
+    paths:
+      - "stickman-jamur/**"
+      - ".github/workflows/render-stickman-jamur.yml"
+  workflow_dispatch:
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install pillow and ffmpeg
+        run: |
+          pip install pillow
+          if ! command -v ffmpeg >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
+          ffmpeg -version | head -1
+
+      - name: Restore background image
+        working-directory: stickman-jamur
+        run: base64 -d bg.webp.b64 > media-generation-setting-reference-image-vertic-0-7c5bcb9c-d3ce-4446-bee1-caaa29000d29.webp
+
+      - name: Render video
+        working-directory: stickman-jamur
+        run: python render.py
+
+      - name: Verify output
+        working-directory: stickman-jamur
+        run: |
+          ls -la stickman-jamur-raksasa-contoh.mp4
+          ffprobe -v error -select_streams v:0 -show_entries stream=width,height,codec_name -show_entries format=duration,size -of default=noprint_wrappers=1 stickman-jamur-raksasa-contoh.mp4
+
+      - name: Upload MP4 artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: stickman-jamur-raksasa
+          path: stickman-jamur/stickman-jamur-raksasa-contoh.mp4
+          if-no-files-found: error
